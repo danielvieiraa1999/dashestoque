@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard de Estoque</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+}
+.filters {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 30px;
+}
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    text-align: center;
+}
+.card h2 {
+    margin: 5px 0;
+}
+.charts {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+.chart-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+select {
+    padding: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📊 Dashboard de Estoque</h1>
+
+<div class="filters">
+    <select id="filtroResponsavel">
+        <option value="Todos">Todos</option>
+        <option value="Pais">Pais</option>
+        <option value="Daniel">Daniel</option>
+    </select>
+
+    <select id="filtroStatus">
+        <option value="Todos">Todos</option>
+        <option value="Vendido">Vendido</option>
+        <option value="Estoque">Em estoque</option>
+    </select>
+</div>
+
+<div class="cards">
+    <div class="card">
+        <h3>Total Investido</h3>
+        <h2 id="totalPago">R$ 0,00</h2>
+    </div>
+    <div class="card">
+        <h3>Total Vendido</h3>
+        <h2 id="totalVenda">R$ 0,00</h2>
+    </div>
+    <div class="card">
+        <h3>Lucro Total</h3>
+        <h2 id="totalLucro">R$ 0,00</h2>
+    </div>
+    <div class="card">
+        <h3>Margem</h3>
+        <h2 id="margem">0%</h2>
+    </div>
+</div>
+
+<div class="charts">
+    <div class="chart-box">
+        <canvas id="graficoLucro"></canvas>
+    </div>
+    <div class="chart-box">
+        <canvas id="graficoPizza"></canvas>
+    </div>
+</div>
+
+<script>
+const dados = [
+ {item:"iPhone 17 Pro Max Azul", pago:7875.25, venda:9000, responsavel:"Pais", status:"Estoque"},
+ {item:"iPhone 17 Pro Max Branco", pago:7875.25, venda:9000, responsavel:"Pais", status:"Estoque"},
+ {item:"MacBook M4 Prata", pago:4905, venda:6500, responsavel:"Pais", status:"Estoque"},
+ {item:"Apple Watch S11", pago:2219.7, venda:2800, responsavel:"Pais", status:"Vendido"},
+ {item:"Apple Watch Ultra 2", pago:3444.3, venda:4000, responsavel:"Daniel", status:"Estoque"},
+ {item:"AirPods Pro 3", pago:1278.18, venda:1800, responsavel:"Daniel", status:"Estoque"},
+ {item:"Fone JBL", pago:352.42, venda:450, responsavel:"Daniel", status:"Vendido"}
+];
+
+let chartBar, chartPie;
+
+function atualizarDashboard() {
+    const resp = document.getElementById("filtroResponsavel").value;
+    const status = document.getElementById("filtroStatus").value;
+
+    const filtrado = dados.filter(d =>
+        (resp === "Todos" || d.responsavel === resp) &&
+        (status === "Todos" || d.status === status)
+    );
+
+    let totalPago = 0, totalVenda = 0, totalLucro = 0;
+
+    const labels = [];
+    const lucros = [];
+
+    filtrado.forEach(d => {
+        const lucro = d.venda - d.pago;
+        totalPago += d.pago;
+        totalVenda += d.venda;
+        totalLucro += lucro;
+        labels.push(d.item);
+        lucros.push(lucro);
+    });
+
+    document.getElementById("totalPago").innerText = totalPago.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    document.getElementById("totalVenda").innerText = totalVenda.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    document.getElementById("totalLucro").innerText = totalLucro.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    document.getElementById("margem").innerText = totalPago ? ((totalLucro/totalPago)*100).toFixed(1)+"%" : "0%";
+
+    if(chartBar) chartBar.destroy();
+    if(chartPie) chartPie.destroy();
+
+    chartBar = new Chart(document.getElementById("graficoLucro"), {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [{
+                label: "Lucro (R$)",
+                data: lucros
+            }]
+        }
+    });
+
+    chartPie = new Chart(document.getElementById("graficoPizza"), {
+        type: "pie",
+        data: {
+            labels,
+            datasets: [{
+                data: lucros
+            }]
+        }
+    });
+}
+
+document.getElementById("filtroResponsavel").addEventListener("change", atualizarDashboard);
+document.getElementById("filtroStatus").addEventListener("change", atualizarDashboard);
+
+atualizarDashboard();
+</script>
+
+</body>
+</html>
